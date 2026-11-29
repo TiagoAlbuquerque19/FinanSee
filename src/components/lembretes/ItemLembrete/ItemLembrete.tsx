@@ -8,6 +8,7 @@ import {
 import type { Ocorrencia, Situacao } from "../../../utils/lembretes";
 import { formatarData } from "../../../utils/datas";
 import { formatarMoeda } from "../../../utils/formatarMoeda";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./ItemLembrete.css";
 
 interface ItemLembreteProps {
@@ -47,11 +48,18 @@ function ItemLembrete({
   onAlternarPagamento,
   onExcluir,
 }: ItemLembreteProps) {
+  const { confirmar } = useAvisos();
   const { lembrete, situacao } = ocorrencia;
   const Icone = icones[situacao];
 
-  function confirmarExclusao() {
-    if (window.confirm(`Excluir o lembrete "${lembrete.titulo}"?`)) {
+  async function confirmarExclusao() {
+    const confirmou = await confirmar({
+      titulo: `Excluir o lembrete "${lembrete.titulo}"?`,
+      textoConfirmar: "Excluir",
+      perigo: true,
+    });
+
+    if (confirmou) {
       onExcluir(lembrete.id);
     }
   }

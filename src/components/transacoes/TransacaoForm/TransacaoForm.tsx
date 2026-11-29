@@ -6,11 +6,13 @@ import type {
 } from "../../../types/investimento";
 import { categoriasReceita } from "../../../data/categorias";
 import { hoje } from "../../../utils/datas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./TransacaoForm.css";
 
 interface TransacaoFormProps {
   categoriasDespesa: string[];
-  onAdicionar: (transacao: Transacao) => void;
+  // Devolve true se salvou: só então o formulário se limpa
+  onAdicionar: (transacao: Transacao) => Promise<boolean>;
   // Opcional: se vier, o formulário abre preenchido (modo edição)
   transacaoInicial?: Transacao;
   // Opcional: aparece um botão "Cancelar" (usado na janela de edição)
@@ -18,7 +20,7 @@ interface TransacaoFormProps {
   // Opcional: com estes dois, o Tipo ganha a opção "Investimento", que
   // guarda o valor num cofrinho (não é despesa)
   investimentos?: Investimento[];
-  onInvestir?: (movimento: MovimentoInvestimento) => void;
+  onInvestir?: (movimento: MovimentoInvestimento) => Promise<boolean>;
 }
 
 // No formulário, além de despesa e receita, existe "investimento".
@@ -33,6 +35,7 @@ function TransacaoForm({
   investimentos,
   onInvestir,
 }: TransacaoFormProps) {
+  const { avisar } = useAvisos();
   const editando = transacaoInicial !== undefined;
 
   // Estes estados só servem para o formulário, então ficam aqui dentro.
@@ -48,6 +51,8 @@ function TransacaoForm({
 
   // A opção "Investimento" só aparece se quem usa o formulário passou os
   // cofrinhos. Na edição, ela converte a transação num aporte
+  // true enquanto espera o banco responder
+  const [salvando, setSalvando] = useState(false);
   const podeInvestir = investimentos !== undefined && onInvestir !== undefined;
   const [categoria, setCategoria] = useState(
     transacaoInicial?.categoria ?? categoriasDespesa[0],
@@ -85,40 +90,44 @@ function TransacaoForm({
     }
   }
 
-  function investir() {
+  async function investir() {
     const valorNumerico = Number(valor);
 
     if (cofrinhoId === "") {
-      alert("Crie um cofrinho na página Investimentos primeiro.");
+      avisar("Crie um cofrinho na página Investimentos primeiro.", "erro");
       return;
     }
 
     if (!(valorNumerico > 0) || data === "") {
-      alert("Preencha a data e um valor maior que zero.");
+      avisar("Preencha a data e um valor maior que zero.", "erro");
       return;
     }
 
-    onInvestir?.({
+    const salvou = await onInvestir?.({
       id: crypto.randomUUID(),
       investimentoId: cofrinhoId,
       tipo: "aporte",
       valor: valorNumerico,
       data,
     });
-    setValor("");
+
+    // Se não salvou (ex.: sem internet), o valor continua no campo
+    if (salvou) {
+      setValor("");
+    }
   }
 
-  function adicionarTransacao() {
+  async function adicionarTransacao() {
     // Investimento segue outro caminho: vira um aporte no cofrinho
     if (tipo === "investimento") {
-      investir();
+      await investir();
       return;
     }
 
     const valorNumerico = Number(valor);
 
     if (descricao.trim() === "" || valorNumerico <= 0 || data === "") {
-      alert("Preencha a descrição, a data e um valor maior que zero.");
+      avisar("Preencha a descrição, a data e um valor maior que zero.", "erro");
       return;
     }
 
@@ -134,9 +143,10 @@ function TransacaoForm({
       data,
     };
 
-    onAdicionar(novaTransacao);
+    const salvou = await onAdicionar(novaTransacao);
 
-    if (!editando) {
+    // Só limpa se salvou: se a internet falhou, o que foi digitado continua
+    if (salvou && !editando) {
       setDescricao("");
       setValor("");
     }
@@ -148,7 +158,14 @@ function TransacaoForm({
       onSubmit={(evento) => {
         // Sem isso, o navegador recarregaria a página ao enviar o formulário
         evento.preventDefault();
-        adicionarTransacao();
+
+        // Enquanto salva, ignora novos envios (evita lançar duas vezes)
+        if (salvando) {
+          return;
+        }
+
+        setSalvando(true);
+        adicionarTransacao().finally(() => setSalvando(false));
       }}
     >
       <h3>{editando ? "Editar transação" : "Nova transação"}</h3>
@@ -258,12 +275,14 @@ function TransacaoForm({
             Cancelar
           </button>
         )}
-        <button type="submit">
-          {tipo === "investimento"
-            ? "Guardar no cofrinho"
-            : editando
-              ? "Salvar alterações"
-              : "Adicionar transação"}
+        <button type="submit" disabled={salvando}>
+          {salvando
+            ? "Salvando..."
+            : tipo === "investimento"
+              ? "Guardar no cofrinho"
+              : editando
+                ? "Salvar alterações"
+                : "Adicionar transação"}
         </button>
       </div>
     </form>

@@ -10,13 +10,14 @@ import { opcoesTributacao } from "../../../data/tributacoes";
 import type { ResumoInvestimento } from "../../../utils/investimentos";
 import { formatarMoeda } from "../../../utils/formatarMoeda";
 import { formatarData, hoje } from "../../../utils/datas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./CartaoInvestimento.css";
 
 interface CartaoInvestimentoProps {
   investimento: Investimento;
   resumo: ResumoInvestimento;
   movimentos: MovimentoInvestimento[];
-  onMovimentar: (movimento: MovimentoInvestimento) => void;
+  onMovimentar: (movimento: MovimentoInvestimento) => Promise<boolean>;
   onExcluirMovimento: (id: string) => void;
   onAlterarPercentual: (id: string, percentual: number) => void;
   onAlterarTributacao: (id: string, tributacao: Tributacao) => void;
@@ -50,6 +51,7 @@ function CartaoInvestimento({
   onAlterarTributacao,
   onExcluir,
 }: CartaoInvestimentoProps) {
+  const { avisar, confirmar, perguntar } = useAvisos();
   const [tipo, setTipo] = useState<TipoMovimento>("aporte");
   const [valor, setValor] = useState("");
   const [data, setData] = useState(hoje());
@@ -58,34 +60,39 @@ function CartaoInvestimento({
   const saldo = resumo.saldoEstimado ?? resumo.saldoConhecido;
   const ultimoFechamento = resumo.fechamentos[0];
 
-  function registrar() {
+  async function registrar() {
     const numero = Number(valor);
 
     if (!(numero > 0) && !(tipo === "saldo" && numero === 0 && valor !== "")) {
-      alert("Digite um valor maior que zero.");
+      avisar("Digite um valor maior que zero.", "erro");
       return;
     }
 
     if (tipo === "resgate" && numero > saldo + 0.01) {
-      alert("Você não pode retirar mais do que tem no cofrinho.");
+      avisar("Você não pode retirar mais do que tem no cofrinho.", "erro");
       return;
     }
 
-    onMovimentar({
+    const salvou = await onMovimentar({
       id: crypto.randomUUID(),
       investimentoId: investimento.id,
       tipo,
       valor: numero,
       data,
     });
-    setValor("");
+    if (salvou) {
+      setValor("");
+    }
   }
 
-  function editarPercentual() {
-    const resposta = window.prompt(
-      "Quanto % do CDI este cofrinho rende agora?",
-      String(investimento.percentualCdi),
-    );
+  async function editarPercentual() {
+    const resposta = await perguntar({
+      titulo: `Rendimento de "${investimento.nome}"`,
+      rotulo: "% do CDI",
+      exemplo: "100",
+      teclado: "decimal",
+      valorInicial: String(investimento.percentualCdi).replace(".", ","),
+    });
 
     if (resposta === null) {
       return; // clicou em Cancelar
@@ -98,12 +105,15 @@ function CartaoInvestimento({
     }
   }
 
-  function confirmarExclusao() {
-    if (
-      window.confirm(
-        `Excluir o cofrinho "${investimento.nome}" e todo o histórico dele?`,
-      )
-    ) {
+  async function confirmarExclusao() {
+    const confirmou = await confirmar({
+      titulo: `Excluir o cofrinho "${investimento.nome}"?`,
+      mensagem: "Todo o histórico dele também será apagado.",
+      textoConfirmar: "Excluir",
+      perigo: true,
+    });
+
+    if (confirmou) {
       onExcluir(investimento.id);
     }
   }
@@ -304,8 +314,14 @@ function CartaoInvestimento({
                 <strong>{formatarMoeda(movimento.valor)}</strong>
                 <button
                   className="botao-excluir"
-                  onClick={() => {
-                    if (window.confirm("Apagar este registro do histórico?")) {
+                  onClick={async () => {
+                    const confirmou = await confirmar({
+                      titulo: "Apagar este registro do histórico?",
+                      textoConfirmar: "Apagar",
+                      perigo: true,
+                    });
+
+                    if (confirmou) {
                       onExcluirMovimento(movimento.id);
                     }
                   }}

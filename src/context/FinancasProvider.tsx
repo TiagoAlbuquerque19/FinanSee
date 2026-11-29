@@ -18,17 +18,9 @@ import {
   contarDadosLocais,
   lerDadosLocais,
 } from "../utils/dadosLocais";
-import { mensagemDeErro } from "../utils/mensagemDeErro";
+import { ehErroDeConexao, mensagemDeErro } from "../utils/mensagemDeErro";
+import { useAvisos } from "../hooks/useAvisos";
 import TelaCarregando from "../components/auth/TelaCarregando/TelaCarregando";
-
-// Mostra um aviso quando o banco recusa ou a internet cai
-function avisarErro(erro: unknown) {
-  const detalhe = erro instanceof Error ? erro.message : String(erro);
-
-  alert(
-    `Não foi possível salvar. Verifique sua internet e tente de novo.\n\n(${detalhe})`,
-  );
-}
 
 interface FinancasProviderProps {
   children: ReactNode;
@@ -36,6 +28,18 @@ interface FinancasProviderProps {
 
 // Guarda os dados do usuário logado e conversa com o banco (Supabase)
 function FinancasProvider({ children }: FinancasProviderProps) {
+  const { avisar } = useAvisos();
+
+  // Mostra um aviso quando o banco recusa ou a internet cai
+  function avisarErro(erro: unknown) {
+    avisar(
+      ehErroDeConexao(erro)
+        ? "Não foi possível salvar: sem conexão com o servidor. Verifique sua internet e tente de novo."
+        : `Não foi possível salvar. ${mensagemDeErro(erro)}`,
+      "erro",
+    );
+  }
+
   const [transacoes, setTransacoes] = useState<Transacao[]>([]);
   const [categoriasPersonalizadas, setCategoriasPersonalizadas] = useState<
     string[]
@@ -91,8 +95,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       // Depois de importar, apaga do navegador para não oferecer de novo
       apagarDadosLocais();
       setQuantidadeDadosLocais(0);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -114,8 +120,9 @@ function FinancasProvider({ children }: FinancasProviderProps) {
 
   // Todas as ações seguem o mesmo roteiro:
   // 1. salva no banco (await espera a resposta)
-  // 2. se deu certo, atualiza a tela
-  // 3. se deu errado, avisa e a tela continua como estava
+  // 2. se deu certo, atualiza a tela e devolve true
+  // 3. se deu errado, avisa, a tela continua como estava e devolve false
+  //    (assim o formulário sabe que NÃO deve apagar o que a pessoa digitou)
   //
   // Usamos set...((listaAtual) => ...) porque, durante o await, a lista
   // pode ter mudado; assim sempre partimos da versão mais nova.
@@ -124,8 +131,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirTransacao(novaTransacao);
       setTransacoes((lista) => [novaTransacao, ...lista]);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -138,8 +147,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
           transacao.id === transacaoEditada.id ? transacaoEditada : transacao,
         ),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -157,8 +168,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setTransacoes((lista) =>
         lista.filter((transacao) => transacao.id !== transacaoId),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -168,8 +181,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setTransacoes((lista) =>
         lista.filter((transacao) => transacao.id !== id),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -177,8 +192,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirCategoria(nome);
       setCategoriasPersonalizadas((lista) => [...lista, nome]);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -188,8 +205,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setCategoriasPersonalizadas((lista) =>
         lista.filter((categoria) => categoria !== nome),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -197,8 +216,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirMeta(novaMeta);
       setMetas((lista) => [...lista, novaMeta]);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -206,8 +227,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.apagarMeta(id);
       setMetas((lista) => lista.filter((meta) => meta.id !== id));
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -215,7 +238,7 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     const meta = metas.find((item) => item.id === id);
 
     if (!meta) {
-      return;
+      return false;
     }
 
     // Math.max impede que o valor guardado fique negativo
@@ -229,8 +252,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
           item.id === id ? { ...item, valorGuardado: novoValor } : item,
         ),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -238,8 +263,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirLembrete(novoLembrete);
       setLembretes((lista) => [...lista, novoLembrete]);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -247,8 +274,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.apagarLembrete(id);
       setLembretes((lista) => lista.filter((lembrete) => lembrete.id !== id));
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -256,7 +285,7 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     const lembrete = lembretes.find((item) => item.id === id);
 
     if (!lembrete) {
-      return;
+      return false;
     }
 
     // Se o mês já está pago, tira da lista; se não está, adiciona
@@ -269,8 +298,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setLembretes((lista) =>
         lista.map((item) => (item.id === id ? { ...item, pagamentos } : item)),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -278,8 +309,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirInvestimento(novo);
       setInvestimentos((lista) => [...lista, novo]);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -291,8 +324,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
           item.id === id ? { ...item, percentualCdi: percentual } : item,
         ),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -302,8 +337,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setInvestimentos((lista) =>
         lista.map((item) => (item.id === id ? { ...item, tributacao } : item)),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -315,8 +352,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setMovimentosInvestimento((lista) =>
         lista.filter((movimento) => movimento.investimentoId !== id),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -324,8 +363,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirMovimento(movimento);
       setMovimentosInvestimento((lista) => [...lista, movimento]);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -335,8 +376,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setMovimentosInvestimento((lista) =>
         lista.filter((movimento) => movimento.id !== id),
       );
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -344,8 +387,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.salvarSaldoInicial(valor);
       setSaldoInicial(valor);
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 
@@ -353,8 +398,10 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.salvarCdi(cdiAnual, hoje());
       setCdi({ cdiAnual, atualizadoEm: hoje() });
+      return true;
     } catch (erro) {
       avisarErro(erro);
+      return false;
     }
   }
 

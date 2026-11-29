@@ -10,7 +10,7 @@ import type {
 } from "../types/investimento";
 
 // Tudo o que as telas do FinanSee podem ler e fazer com os dados.
-// As ações devolvem Promise<void>: elas conversam com o banco e levam
+// As ações devolvem Promise<boolean>: elas conversam com o banco e levam
 // um tempinho para terminar.
 export interface FinancasContextValor {
   transacoes: Transacao[];
@@ -19,44 +19,44 @@ export interface FinancasContextValor {
   categoriasPersonalizadas: string[];
   mesSelecionado: string;
   setMesSelecionado: (mes: string) => void;
-  adicionarTransacao: (transacao: Transacao) => Promise<void>;
-  editarTransacao: (transacao: Transacao) => Promise<void>;
+  adicionarTransacao: (transacao: Transacao) => Promise<boolean>;
+  editarTransacao: (transacao: Transacao) => Promise<boolean>;
   // Troca uma transação (ex.: despesa "Outros") por um aporte no cofrinho
   converterEmInvestimento: (
     transacaoId: string,
     movimento: MovimentoInvestimento,
-  ) => Promise<void>;
-  excluirTransacao: (id: string) => Promise<void>;
-  criarCategoria: (nome: string) => Promise<void>;
-  excluirCategoria: (nome: string) => Promise<void>;
+  ) => Promise<boolean>;
+  excluirTransacao: (id: string) => Promise<boolean>;
+  criarCategoria: (nome: string) => Promise<boolean>;
+  excluirCategoria: (nome: string) => Promise<boolean>;
   metas: Meta[];
-  criarMeta: (meta: Meta) => Promise<void>;
-  excluirMeta: (id: string) => Promise<void>;
+  criarMeta: (meta: Meta) => Promise<boolean>;
+  excluirMeta: (id: string) => Promise<boolean>;
   // valor positivo guarda dinheiro na meta; negativo retira
-  movimentarMeta: (id: string, valor: number) => Promise<void>;
+  movimentarMeta: (id: string, valor: number) => Promise<boolean>;
   lembretes: Lembrete[];
-  criarLembrete: (lembrete: Lembrete) => Promise<void>;
-  excluirLembrete: (id: string) => Promise<void>;
+  criarLembrete: (lembrete: Lembrete) => Promise<boolean>;
+  excluirLembrete: (id: string) => Promise<boolean>;
   // Marca (ou desmarca) o pagamento de um lembrete num mês "AAAA-MM"
-  alternarPagamento: (id: string, mes: string) => Promise<void>;
+  alternarPagamento: (id: string, mes: string) => Promise<boolean>;
   // true se o SQL dos investimentos ainda não foi rodado no Supabase
   faltaMigracaoInvestimentos: boolean;
   investimentos: Investimento[];
   movimentosInvestimento: MovimentoInvestimento[];
   cdi: ConfiguracaoCdi;
-  criarInvestimento: (investimento: Investimento) => Promise<void>;
-  alterarPercentualCdi: (id: string, percentual: number) => Promise<void>;
-  alterarTributacao: (id: string, tributacao: Tributacao) => Promise<void>;
-  excluirInvestimento: (id: string) => Promise<void>;
-  adicionarMovimento: (movimento: MovimentoInvestimento) => Promise<void>;
-  excluirMovimento: (id: string) => Promise<void>;
-  salvarCdi: (cdiAnual: number) => Promise<void>;
+  criarInvestimento: (investimento: Investimento) => Promise<boolean>;
+  alterarPercentualCdi: (id: string, percentual: number) => Promise<boolean>;
+  alterarTributacao: (id: string, tributacao: Tributacao) => Promise<boolean>;
+  excluirInvestimento: (id: string) => Promise<boolean>;
+  adicionarMovimento: (movimento: MovimentoInvestimento) => Promise<boolean>;
+  excluirMovimento: (id: string) => Promise<boolean>;
+  salvarCdi: (cdiAnual: number) => Promise<boolean>;
   // Quanto já tinha na conta antes de começar a usar o FinanSee
   saldoInicial: number;
-  salvarSaldoInicial: (valor: number) => Promise<void>;
+  salvarSaldoInicial: (valor: number) => Promise<boolean>;
   // Quantos itens antigos (salvos só neste navegador) ainda dá para importar
   quantidadeDadosLocais: number;
-  importarDadosLocais: () => Promise<void>;
+  importarDadosLocais: () => Promise<boolean>;
   descartarDadosLocais: () => void;
 }
 

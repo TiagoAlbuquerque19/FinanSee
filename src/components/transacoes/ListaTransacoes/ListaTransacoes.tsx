@@ -7,6 +7,7 @@ import { Pencil, PiggyBank, Trash2 } from "lucide-react";
 import EditarTransacao from "../EditarTransacao/EditarTransacao";
 import IconeCategoria from "../../categorias/IconeCategoria/IconeCategoria";
 import { useFinancas } from "../../../hooks/useFinancas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./ListaTransacoes.css";
 
 interface ListaTransacoesProps {
@@ -43,6 +44,7 @@ function ListaTransacoes({
   movimentos = [],
   mostrarSaldos = false,
 }: ListaTransacoesProps) {
+  const { confirmar } = useAvisos();
   const { investimentos, excluirMovimento } = useFinancas();
 
   // A transação que está sendo editada (null = nenhuma janela aberta)
@@ -138,8 +140,16 @@ function ListaTransacoes({
 
                 <button
                   className="botao-excluir"
-                  onClick={() => {
-                    if (window.confirm(`Apagar "${titulo}"?`)) {
+                  onClick={async () => {
+                    const confirmou = await confirmar({
+                      titulo: `Apagar "${titulo}"?`,
+                      mensagem:
+                        "O registro sai do histórico do cofrinho e do saldo disponível.",
+                      textoConfirmar: "Apagar",
+                      perigo: true,
+                    });
+
+                    if (confirmou) {
                       excluirMovimento(movimento.id);
                     }
                   }}

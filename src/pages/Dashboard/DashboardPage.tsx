@@ -15,8 +15,10 @@ import { saldoAcumuladoAte } from "../../utils/saldoAcumulado";
 import { formatarMoeda } from "../../utils/formatarMoeda";
 import { mudarMes, nomeDoMes } from "../../utils/datas";
 import { useFinancas } from "../../hooks/useFinancas";
+import { useAvisos } from "../../hooks/useAvisos";
 
 function DashboardPage() {
+  const { avisar, perguntar } = useAvisos();
   const {
     transacoes,
     transacoesDoMes,
@@ -62,11 +64,17 @@ function DashboardPage() {
   );
   const saldoDisponivel = sobrouDoAnterior + saldoAtual;
 
-  function perguntarSaldoInicial() {
-    const resposta = window.prompt(
-      "Quanto você tinha na conta antes de começar a lançar no FinanSee? (ex.: 1500,00)",
-      saldoInicial === 0 ? "" : String(saldoInicial).replace(".", ","),
-    );
+  async function perguntarSaldoInicial() {
+    const resposta = await perguntar({
+      titulo: "Saldo inicial",
+      mensagem:
+        "Quanto você tinha na conta antes de começar a lançar no FinanSee?",
+      rotulo: "Valor (R$)",
+      exemplo: "1.500,00",
+      teclado: "decimal",
+      valorInicial:
+        saldoInicial === 0 ? "" : String(saldoInicial).replace(".", ","),
+    });
 
     if (resposta === null) {
       return; // clicou em Cancelar
@@ -80,7 +88,7 @@ function DashboardPage() {
     const numero = Number(normalizado === "" ? "0" : normalizado);
 
     if (Number.isNaN(numero)) {
-      alert("Digite só o valor, por exemplo 1500,00");
+      avisar("Digite só o valor, por exemplo 1500,00", "erro");
       return;
     }
 

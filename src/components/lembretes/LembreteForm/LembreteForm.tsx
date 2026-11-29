@@ -1,21 +1,23 @@
 import { useState } from "react";
 import type { Lembrete } from "../../../types/lembrete";
 import { hoje } from "../../../utils/datas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./LembreteForm.css";
 
 interface LembreteFormProps {
-  onCriar: (lembrete: Lembrete) => void;
+  onCriar: (lembrete: Lembrete) => Promise<boolean>;
 }
 
 function LembreteForm({ onCriar }: LembreteFormProps) {
+  const { avisar } = useAvisos();
   const [titulo, setTitulo] = useState("");
   const [valor, setValor] = useState("");
   const [vencimento, setVencimento] = useState(hoje());
   const [recorrente, setRecorrente] = useState(true);
 
-  function criarLembrete() {
+  async function criarLembrete() {
     if (titulo.trim() === "" || vencimento === "") {
-      alert("Preencha o nome da conta e a data de vencimento.");
+      avisar("Preencha o nome da conta e a data de vencimento.", "erro");
       return;
     }
 
@@ -23,11 +25,14 @@ function LembreteForm({ onCriar }: LembreteFormProps) {
     const valorNumerico = valor === "" ? null : Number(valor);
 
     if (valorNumerico !== null && valorNumerico <= 0) {
-      alert("O valor precisa ser maior que zero (ou deixe em branco).");
+      avisar(
+        "O valor precisa ser maior que zero (ou deixe em branco).",
+        "erro",
+      );
       return;
     }
 
-    onCriar({
+    const salvou = await onCriar({
       id: crypto.randomUUID(),
       titulo: titulo.trim(),
       valor: valorNumerico,
@@ -36,8 +41,10 @@ function LembreteForm({ onCriar }: LembreteFormProps) {
       pagamentos: [],
     });
 
-    setTitulo("");
-    setValor("");
+    if (salvou) {
+      setTitulo("");
+      setValor("");
+    }
   }
 
   return (

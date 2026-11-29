@@ -6,9 +6,11 @@ import { useFinancas } from "../../hooks/useFinancas";
 import { categoriasReceita } from "../../data/categorias";
 import { formatarMoeda } from "../../utils/formatarMoeda";
 import type { TipoTransacao } from "../../types/transacao";
+import { useAvisos } from "../../hooks/useAvisos";
 import "./CategoriasPage.css";
 
 function CategoriasPage() {
+  const { confirmar } = useAvisos();
   const {
     transacoesDoMes,
     todasCategoriasDespesa,
@@ -32,11 +34,14 @@ function CategoriasPage() {
     return total;
   }
 
-  function confirmarExclusao(nome: string) {
-    // window.confirm abre uma caixa com "OK" e "Cancelar" e devolve true ou false
-    const confirmou = window.confirm(
-      `Excluir a categoria "${nome}"? As transações dela continuam salvas.`,
-    );
+  async function confirmarExclusao(nome: string) {
+    // confirmar abre a janela e "espera" (await) a resposta: true ou false
+    const confirmou = await confirmar({
+      titulo: `Excluir a categoria "${nome}"?`,
+      mensagem: "As transações dela continuam salvas.",
+      textoConfirmar: "Excluir",
+      perigo: true,
+    });
 
     if (confirmou) {
       excluirCategoria(nome);

@@ -1,0 +1,42 @@
+/* O <dialog> vem com borda e fundo do navegador: tiramos, porque
+   quem desenha a caixa é o .painel de dentro */
+.janela {
+  width: min(420px, calc(100% - 32px));
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--cor-texto);
+}
+
+.janela::backdrop {
+  background: rgba(10, 12, 18, 0.55);
+}
+
+.janela-caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+}
+
+.janela-caixa h3 {
+  margin-bottom: 0;
+}
+
+.janela-mensagem {
+  color: var(--cor-texto-suave);
+  line-height: 1.5;
+}
+
+.janela-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* No celular, os botões ocupam a largura toda (mais fáceis de tocar) */
+@media (max-width: 420px) {
+  .janela-botoes button {
+    flex: 1;
+  }
+}

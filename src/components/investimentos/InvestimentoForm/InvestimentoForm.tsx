@@ -7,6 +7,7 @@ import type {
 import { opcoesTributacao } from "../../../data/tributacoes";
 import { bancos } from "../../../data/bancos";
 import { hoje } from "../../../utils/datas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./InvestimentoForm.css";
 
 interface InvestimentoFormProps {
@@ -16,10 +17,11 @@ interface InvestimentoFormProps {
   onCriar: (
     investimento: Investimento,
     saldoInicial: MovimentoInvestimento | null,
-  ) => void;
+  ) => Promise<boolean>;
 }
 
 function InvestimentoForm({ onCriar }: InvestimentoFormProps) {
+  const { avisar } = useAvisos();
   const [nome, setNome] = useState("");
   const [banco, setBanco] = useState(bancos[0]);
   const [outroBanco, setOutroBanco] = useState("");
@@ -28,23 +30,23 @@ function InvestimentoForm({ onCriar }: InvestimentoFormProps) {
   const [valorInicial, setValorInicial] = useState("");
   const [data, setData] = useState(hoje());
 
-  function criar() {
+  async function criar() {
     const nomeDoBanco = banco === "Outro" ? outroBanco.trim() : banco;
     const percentualNumero = Number(percentual.replace(",", "."));
     const valorNumero = valorInicial === "" ? 0 : Number(valorInicial);
 
     if (nome.trim() === "" || nomeDoBanco === "") {
-      alert("Preencha o nome do cofrinho e o banco.");
+      avisar("Preencha o nome do cofrinho e o banco.", "erro");
       return;
     }
 
     if (!(percentualNumero >= 0)) {
-      alert("O % do CDI precisa ser um número, por exemplo 100.");
+      avisar("O % do CDI precisa ser um número, por exemplo 100.", "erro");
       return;
     }
 
     if (valorNumero < 0) {
-      alert("O valor inicial não pode ser negativo.");
+      avisar("O valor inicial não pode ser negativo.", "erro");
       return;
     }
 
@@ -67,9 +69,10 @@ function InvestimentoForm({ onCriar }: InvestimentoFormProps) {
           }
         : null;
 
-    onCriar(investimento, saldoInicial);
-    setNome("");
-    setValorInicial("");
+    if (await onCriar(investimento, saldoInicial)) {
+      setNome("");
+      setValorInicial("");
+    }
   }
 
   return (

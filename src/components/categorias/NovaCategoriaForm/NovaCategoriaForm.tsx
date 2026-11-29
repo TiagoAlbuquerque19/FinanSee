@@ -1,33 +1,36 @@
 import { useState } from "react";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./NovaCategoriaForm.css";
 
 interface NovaCategoriaFormProps {
   categoriasExistentes: string[];
-  onCriar: (nome: string) => void;
+  onCriar: (nome: string) => Promise<boolean>;
 }
 
 function NovaCategoriaForm({
   categoriasExistentes,
   onCriar,
 }: NovaCategoriaFormProps) {
+  const { avisar } = useAvisos();
   // O texto digitado só interessa a este formulário, então fica aqui dentro
   const [novaCategoria, setNovaCategoria] = useState("");
 
-  function criarCategoria() {
+  async function criarCategoria() {
     const nome = novaCategoria.trim();
 
     if (nome === "") {
-      alert("Digite o nome da categoria.");
+      avisar("Digite o nome da categoria.", "erro");
       return;
     }
 
     if (categoriasExistentes.includes(nome)) {
-      alert("Essa categoria já existe.");
+      avisar("Essa categoria já existe.", "erro");
       return;
     }
 
-    onCriar(nome);
-    setNovaCategoria("");
+    if (await onCriar(nome)) {
+      setNovaCategoria("");
+    }
   }
 
   return (
