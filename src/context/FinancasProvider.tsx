@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { FinancasContext } from "./FinancasContext";
 import type { Transacao } from "../types/transacao";
 import type { Meta } from "../types/meta";
 import type { Lembrete } from "../types/lembrete";
+import type { Recorrencia } from "../types/recorrencia";
 import type {
   ConfiguracaoCdi,
   Investimento,
@@ -12,6 +13,11 @@ import type {
 } from "../types/investimento";
 import { categoriasDespesa } from "../data/categorias";
 import { hoje, mesAtual } from "../utils/datas";
+import { formatarMoeda } from "../utils/formatarMoeda";
+import {
+  lancamentosPendentes,
+  recorrenciaDaTransacao,
+} from "../utils/recorrencias";
 import * as banco from "../services/banco";
 import {
   apagarDadosLocais,
@@ -57,6 +63,9 @@ function FinancasProvider({ children }: FinancasProviderProps) {
   const [saldoInicial, setSaldoInicial] = useState(0);
   const [faltaMigracaoInvestimentos, setFaltaMigracaoInvestimentos] =
     useState(false);
+  const [recorrencias, setRecorrencias] = useState<Recorrencia[]>([]);
+  const [faltaMigracaoRecorrencias, setFaltaMigracaoRecorrencias] =
+    useState(false);
   const [mesSelecionado, setMesSelecionado] = useState(mesAtual());
 
   const [carregando, setCarregando] = useState(true);
@@ -78,14 +87,85 @@ function FinancasProvider({ children }: FinancasProviderProps) {
       setCdi(dados.cdi);
       setSaldoInicial(dados.saldoInicial);
       setFaltaMigracaoInvestimentos(dados.faltaMigracaoInvestimentos);
+      setRecorrencias(dados.recorrencias);
+      setFaltaMigracaoRecorrencias(dados.faltaMigracaoRecorrencias);
+      return dados;
     });
   }
 
+  // Lança as transações recorrentes que já chegaram e ainda não entraram.
+  // Cada mês: salva a transação e, logo depois, marca o mês como lançado.
+  // Se a internet cair no meio, o que já foi salvo fica marcado e o resto
+  // é lançado da próxima vez que o app abrir.
+  async function lancarRecorrencias(lista: Recorrencia[]) {
+    const lancadas: Transacao[] = [];
+
+    for (const recorrencia of lista) {
+      const meses = [...recorrencia.mesesLancados];
+
+      for (const transacao of lancamentosPendentes(recorrencia, hoje())) {
+        try {
+          await banco.inserirTransacao(transacao);
+          meses.push(transacao.data.slice(0, 7));
+          await banco.atualizarRecorrencia(recorrencia.id, {
+            mesesLancados: meses,
+          });
+        } catch (erro) {
+          avisarErro(erro);
+          return;
+        }
+
+        lancadas.push(transacao);
+        setTransacoes((atuais) => [transacao, ...atuais]);
+        setRecorrencias((atuais) =>
+          atuais.map((item) =>
+            item.id === recorrencia.id
+              ? { ...item, mesesLancados: [...meses] }
+              : item,
+          ),
+        );
+      }
+    }
+
+    if (lancadas.length === 1) {
+      const [transacao] = lancadas;
+      avisar(
+        `Lançado automaticamente: ${transacao.descricao} (${formatarMoeda(transacao.valor)}).`,
+        "sucesso",
+      );
+    } else if (lancadas.length > 1) {
+      avisar(
+        `${lancadas.length} transações recorrentes foram lançadas automaticamente.`,
+        "sucesso",
+      );
+    }
+  }
+
+  // useRef guarda um valor que sobrevive às renderizações. Em modo de
+  // desenvolvimento o React roda o useEffect duas vezes de propósito;
+  // sem esta trava, as recorrências seriam lançadas em dobro
+  const jaCarregou = useRef(false);
+
   // Ao abrir, busca todos os dados do usuário no banco (uma vez só: [])
+  // e depois lança as recorrências pendentes
   useEffect(() => {
+    if (jaCarregou.current) {
+      return;
+    }
+
+    jaCarregou.current = true;
+
     recarregarDoBanco()
-      .catch((erro: unknown) => setErroAoCarregar(mensagemDeErro(erro)))
-      .finally(() => setCarregando(false));
+      .then((dados) => {
+        setCarregando(false);
+        return lancarRecorrencias(dados.recorrencias);
+      })
+      .catch((erro: unknown) => {
+        setErroAoCarregar(mensagemDeErro(erro));
+        setCarregando(false);
+      });
+    // Roda só uma vez, ao abrir: as funções acima não precisam disparar de novo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function importarDadosLocais() {
@@ -131,6 +211,99 @@ function FinancasProvider({ children }: FinancasProviderProps) {
     try {
       await banco.inserirTransacao(novaTransacao);
       setTransacoes((lista) => [novaTransacao, ...lista]);
+      return true;
+    } catch (erro) {
+      avisarErro(erro);
+      return false;
+    }
+  }
+
+  // "Repetir todo mês": cria a recorrência e a primeira transação dela
+  async function criarRecorrencia(primeira: Transacao) {
+    const recorrencia = recorrenciaDaTransacao(primeira);
+    const transacao = { ...primeira, recorrenciaId: recorrencia.id };
+
+    try {
+      await banco.inserirRecorrencia(recorrencia);
+    } catch (erro) {
+      avisarErro(erro);
+      return false;
+    }
+
+    try {
+      await banco.inserirTransacao(transacao);
+    } catch (erro) {
+      // Sem a transação, a recorrência não faz sentido: desfaz
+      // (se isso também falhar, ela aparece na lista para excluir)
+      await banco.apagarRecorrencia(recorrencia.id).catch(() => {});
+      avisarErro(erro);
+      return false;
+    }
+
+    setRecorrencias((lista) => [...lista, recorrencia]);
+    setTransacoes((lista) => [transacao, ...lista]);
+    return true;
+  }
+
+  async function alterarValorRecorrencia(id: string, valor: number) {
+    try {
+      await banco.atualizarRecorrencia(id, { valor });
+      setRecorrencias((lista) =>
+        lista.map((item) => (item.id === id ? { ...item, valor } : item)),
+      );
+      return true;
+    } catch (erro) {
+      avisarErro(erro);
+      return false;
+    }
+  }
+
+  // Pausa ou retoma. Ao retomar, volta a lançar a partir deste mês
+  // (os meses em que ficou pausada não são lançados)
+  async function alternarRecorrencia(id: string) {
+    const recorrencia = recorrencias.find((item) => item.id === id);
+
+    if (!recorrencia) {
+      return false;
+    }
+
+    const atualizada = recorrencia.ativa
+      ? { ...recorrencia, ativa: false }
+      : { ...recorrencia, ativa: true, inicio: mesAtual() };
+
+    try {
+      await banco.atualizarRecorrencia(id, {
+        ativa: atualizada.ativa,
+        inicio: atualizada.inicio,
+      });
+    } catch (erro) {
+      avisarErro(erro);
+      return false;
+    }
+
+    setRecorrencias((lista) =>
+      lista.map((item) => (item.id === id ? atualizada : item)),
+    );
+
+    if (atualizada.ativa) {
+      await lancarRecorrencias([atualizada]);
+    }
+
+    return true;
+  }
+
+  async function excluirRecorrencia(id: string) {
+    try {
+      await banco.apagarRecorrencia(id);
+      setRecorrencias((lista) => lista.filter((item) => item.id !== id));
+      // As transações já lançadas continuam, só sem o vínculo
+      setTransacoes((lista) =>
+        lista.map((transacao) =>
+          transacao.recorrenciaId === id
+            ? { ...transacao, recorrenciaId: null }
+            : transacao,
+        ),
+      );
       return true;
     } catch (erro) {
       avisarErro(erro);
@@ -459,6 +632,12 @@ function FinancasProvider({ children }: FinancasProviderProps) {
         quantidadeDadosLocais,
         importarDadosLocais,
         descartarDadosLocais,
+        recorrencias,
+        faltaMigracaoRecorrencias,
+        criarRecorrencia,
+        alterarValorRecorrencia,
+        alternarRecorrencia,
+        excluirRecorrencia,
       }}
     >
       {children}

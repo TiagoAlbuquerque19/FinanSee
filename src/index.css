@@ -211,6 +211,23 @@ select:focus {
   color: var(--cor-texto-suave);
 }
 
+/* ===== Checkbox com texto do lado ===== */
+
+.campo-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* O checkbox não ocupa a largura toda como os outros inputs */
+.campo-checkbox input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--cor-primaria);
+}
+
 /* ===== Título do painel com algo do lado direito (ex.: um link) ===== */
 
 .painel-topo {

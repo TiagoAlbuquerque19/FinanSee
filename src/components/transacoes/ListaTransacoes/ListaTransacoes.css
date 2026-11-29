@@ -41,6 +41,11 @@
   color: var(--cor-texto-suave);
 }
 
+.transacao-recorrente {
+  margin-left: 6px;
+  vertical-align: -1px;
+}
+
 .transacao-valor {
   font-weight: 600;
   white-space: nowrap;

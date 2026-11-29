@@ -2,6 +2,7 @@ import { createContext } from "react";
 import type { Transacao } from "../types/transacao";
 import type { Meta } from "../types/meta";
 import type { Lembrete } from "../types/lembrete";
+import type { Recorrencia } from "../types/recorrencia";
 import type {
   ConfiguracaoCdi,
   Investimento,
@@ -58,6 +59,18 @@ export interface FinancasContextValor {
   quantidadeDadosLocais: number;
   importarDadosLocais: () => Promise<boolean>;
   descartarDadosLocais: () => void;
+  // Transações que se repetem todo mês (salário, aluguel, assinaturas)
+  recorrencias: Recorrencia[];
+  // true se o SQL das recorrências (migração 005) ainda não foi rodado
+  faltaMigracaoRecorrencias: boolean;
+  // Salva a transação e passa a repeti-la todo mês, no mesmo dia
+  criarRecorrencia: (primeira: Transacao) => Promise<boolean>;
+  // Muda o valor dos próximos lançamentos (os já lançados não mudam)
+  alterarValorRecorrencia: (id: string, valor: number) => Promise<boolean>;
+  // Pausa ou retoma
+  alternarRecorrencia: (id: string) => Promise<boolean>;
+  // Para de repetir; as transações já lançadas continuam
+  excluirRecorrencia: (id: string) => Promise<boolean>;
 }
 
 // Começa como null: só passa a ter valor dentro do FinancasProvider
