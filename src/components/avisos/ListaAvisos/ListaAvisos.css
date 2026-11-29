@@ -1,0 +1,98 @@
+/* O popover vem com borda, fundo e centralizado: tiramos tudo e
+   prendemos no canto de baixo, à direita */
+.lista-avisos {
+  position: fixed;
+  inset: auto 20px 20px auto;
+  width: min(380px, calc(100% - 32px));
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  z-index: 100;
+}
+
+.lista-avisos-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--cor-primaria);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  animation: aviso-entrar 0.2s ease-out;
+}
+
+.aviso p {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.45;
+  margin-top: 1px;
+}
+
+.aviso-icone {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--cor-primaria);
+}
+
+.aviso--sucesso {
+  border-left-color: var(--cor-receita);
+}
+
+.aviso--sucesso .aviso-icone {
+  color: var(--cor-receita);
+}
+
+.aviso--erro {
+  border-left-color: var(--cor-despesa);
+}
+
+.aviso--erro .aviso-icone {
+  color: var(--cor-despesa);
+}
+
+.aviso-fechar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 2px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+}
+
+.aviso-fechar:hover {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+@keyframes aviso-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Quem prefere menos movimento (configuração do sistema) não vê animação */
+@media (prefers-reduced-motion: reduce) {
+  .aviso {
+    animation: none;
+  }
+}
+
+/* No celular: centralizado, acima da barra de navegação de baixo */
+@media (max-width: 768px) {
+  .lista-avisos {
+    inset: auto 16px calc(84px + env(safe-area-inset-bottom)) 16px;
+    width: auto;
+  }
+}

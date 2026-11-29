@@ -74,11 +74,15 @@ function InvestimentosPage() {
     investimento: Investimento,
     saldoInicial: MovimentoInvestimento | null,
   ) {
-    await criarInvestimento(investimento);
+    if (!(await criarInvestimento(investimento))) {
+      return false;
+    }
 
     if (saldoInicial) {
-      await adicionarMovimento(saldoInicial);
+      return adicionarMovimento(saldoInicial);
     }
+
+    return true;
   }
 
   return (

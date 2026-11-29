@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { AuthContext } from "./AuthContext";
+import { mensagemDeErro } from "../utils/mensagemDeErro";
 
 // Traduz as mensagens de erro mais comuns do Supabase
 function traduzirErro(mensagem: string): string {
@@ -26,7 +27,8 @@ function traduzirErro(mensagem: string): string {
     return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
   }
 
-  return `Algo deu errado: ${mensagem}`;
+  // Sem conexão (ex.: "Load failed" no iPhone) e outros casos gerais
+  return mensagemDeErro(mensagem);
 }
 
 interface AuthProviderProps {

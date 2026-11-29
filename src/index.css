@@ -108,6 +108,12 @@ button:hover {
   background: var(--cor-primaria-hover);
 }
 
+/* Desabilitado (ex.: "Salvando..."): mais apagado e sem clique */
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 button:focus-visible {
   outline: 2px solid var(--cor-primaria);
   outline-offset: 2px;
@@ -122,6 +128,20 @@ button:focus-visible {
 
 .botao-secundario:hover {
   background: var(--cor-fundo);
+}
+
+/* Botão de ação perigosa (excluir, apagar) */
+.botao-perigo {
+  background: var(--cor-despesa);
+  color: #ffffff;
+}
+
+.botao-perigo:hover {
+  background: color-mix(in srgb, var(--cor-despesa) 85%, #000000);
+}
+
+:root[data-tema="escuro"] .botao-perigo {
+  color: var(--cor-texto-botao);
 }
 
 /* ===== Campos de formulário ===== */

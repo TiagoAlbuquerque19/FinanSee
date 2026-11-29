@@ -1,25 +1,27 @@
 import { useState } from "react";
 import type { Meta } from "../../../types/meta";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./MetaForm.css";
 
 interface MetaFormProps {
-  onCriar: (meta: Meta) => void;
+  onCriar: (meta: Meta) => Promise<boolean>;
 }
 
 function MetaForm({ onCriar }: MetaFormProps) {
+  const { avisar } = useAvisos();
   const [nome, setNome] = useState("");
   const [valorAlvo, setValorAlvo] = useState("");
   const [prazo, setPrazo] = useState("");
 
-  function criarMeta() {
+  async function criarMeta() {
     const valorNumerico = Number(valorAlvo);
 
     if (nome.trim() === "" || valorNumerico <= 0) {
-      alert("Preencha o nome e um valor maior que zero.");
+      avisar("Preencha o nome e um valor maior que zero.", "erro");
       return;
     }
 
-    onCriar({
+    const salvou = await onCriar({
       id: crypto.randomUUID(),
       nome: nome.trim(),
       valorAlvo: valorNumerico,
@@ -27,9 +29,11 @@ function MetaForm({ onCriar }: MetaFormProps) {
       prazo,
     });
 
-    setNome("");
-    setValorAlvo("");
-    setPrazo("");
+    if (salvou) {
+      setNome("");
+      setValorAlvo("");
+      setPrazo("");
+    }
   }
 
   return (

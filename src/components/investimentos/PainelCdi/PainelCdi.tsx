@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Info } from "lucide-react";
 import type { ConfiguracaoCdi } from "../../../types/investimento";
 import { formatarData, hoje } from "../../../utils/datas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./PainelCdi.css";
 
 interface PainelCdiProps {
@@ -19,6 +20,7 @@ function diasDesde(data: string): number {
 }
 
 function PainelCdi({ cdi, onSalvar }: PainelCdiProps) {
+  const { avisar } = useAvisos();
   const [valor, setValor] = useState(
     cdi.cdiAnual === null ? "" : String(cdi.cdiAnual),
   );
@@ -31,7 +33,7 @@ function PainelCdi({ cdi, onSalvar }: PainelCdiProps) {
     const numero = Number(valor.replace(",", "."));
 
     if (!(numero > 0 && numero < 100)) {
-      alert("Digite o CDI ao ano, por exemplo 14.9");
+      avisar("Digite o CDI ao ano, por exemplo 14.9", "erro");
       return;
     }
 

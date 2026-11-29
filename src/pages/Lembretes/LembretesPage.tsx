@@ -5,8 +5,10 @@ import { ocorrenciasOrdenadas } from "../../utils/lembretes";
 import type { Ocorrencia } from "../../utils/lembretes";
 import { formatarMoeda } from "../../utils/formatarMoeda";
 import { hoje } from "../../utils/datas";
+import { useAvisos } from "../../hooks/useAvisos";
 
 function LembretesPage() {
+  const { confirmar } = useAvisos();
   const {
     lembretes,
     criarLembrete,
@@ -27,16 +29,19 @@ function LembretesPage() {
   const futuros = ocorrencias.filter((item) => item.situacao === "futuro");
   const pagos = ocorrencias.filter((item) => item.situacao === "pago");
 
-  function alternar(ocorrencia: Ocorrencia) {
+  async function alternar(ocorrencia: Ocorrencia) {
     const { lembrete, situacao } = ocorrencia;
 
     alternarPagamento(lembrete.id, ocorrencia.mes);
 
     // Ao marcar como pago, oferece já lançar a despesa (só se tiver valor)
     if (situacao !== "pago" && lembrete.valor !== null) {
-      const registrar = window.confirm(
-        `Registrar ${formatarMoeda(lembrete.valor)} de "${lembrete.titulo}" como despesa em Contas?`,
-      );
+      const registrar = await confirmar({
+        titulo: "Registrar a despesa?",
+        mensagem: `Lançar ${formatarMoeda(lembrete.valor)} de "${lembrete.titulo}" como despesa em Contas.`,
+        textoConfirmar: "Registrar",
+        textoCancelar: "Agora não",
+      });
 
       if (registrar) {
         adicionarTransacao({

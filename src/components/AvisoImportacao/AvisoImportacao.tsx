@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { CloudUpload } from "lucide-react";
 import { useFinancas } from "../../hooks/useFinancas";
+import { useAvisos } from "../../hooks/useAvisos";
 import "./AvisoImportacao.css";
 
 // Faixa no topo oferecendo levar para a conta os dados que estavam
 // salvos só neste navegador (de antes de existir login)
 function AvisoImportacao() {
+  const { confirmar } = useAvisos();
   const { quantidadeDadosLocais, importarDadosLocais, descartarDadosLocais } =
     useFinancas();
   const [importando, setImportando] = useState(false);
@@ -20,10 +22,14 @@ function AvisoImportacao() {
     setImportando(false);
   }
 
-  function descartar() {
-    const confirmou = window.confirm(
-      "Apagar os dados antigos deste navegador sem importar? Isso não pode ser desfeito.",
-    );
+  async function descartar() {
+    const confirmou = await confirmar({
+      titulo: "Descartar os dados antigos?",
+      mensagem:
+        "Os dados salvos só neste navegador serão apagados sem ir para a sua conta. Isso não pode ser desfeito.",
+      textoConfirmar: "Descartar",
+      perigo: true,
+    });
 
     if (confirmou) {
       descartarDadosLocais();

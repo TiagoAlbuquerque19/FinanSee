@@ -3,6 +3,7 @@ import type { Transacao } from "../../../types/transacao";
 import type { MovimentoInvestimento } from "../../../types/investimento";
 import { useFinancas } from "../../../hooks/useFinancas";
 import TransacaoForm from "../TransacaoForm/TransacaoForm";
+import { cliqueNoFundo } from "../../../utils/cliqueNoFundo";
 import "./EditarTransacao.css";
 
 interface EditarTransacaoProps {
@@ -29,15 +30,26 @@ function EditarTransacao({ transacao, onFechar }: EditarTransacaoProps) {
     janela.current?.showModal();
   }, []);
 
+  // Só fecha se salvou; com erro, a janela fica aberta com o que foi digitado
   async function salvar(transacaoEditada: Transacao) {
-    await editarTransacao(transacaoEditada);
-    onFechar();
+    const salvou = await editarTransacao(transacaoEditada);
+
+    if (salvou) {
+      onFechar();
+    }
+
+    return salvou;
   }
 
   // Trocou o tipo para "Investimento": a transação vira aporte no cofrinho
   async function converter(movimento: MovimentoInvestimento) {
-    await converterEmInvestimento(transacao.id, movimento);
-    onFechar();
+    const salvou = await converterEmInvestimento(transacao.id, movimento);
+
+    if (salvou) {
+      onFechar();
+    }
+
+    return salvou;
   }
 
   return (
@@ -48,7 +60,7 @@ function EditarTransacao({ transacao, onFechar }: EditarTransacaoProps) {
       onClose={onFechar}
       // Clicar no fundo escuro (fora do formulário) também fecha
       onClick={(evento) => {
-        if (evento.target === janela.current) {
+        if (cliqueNoFundo(evento, janela.current)) {
           onFechar();
         }
       }}

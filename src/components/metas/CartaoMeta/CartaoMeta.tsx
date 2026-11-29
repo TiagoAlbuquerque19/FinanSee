@@ -4,38 +4,48 @@ import type { Meta } from "../../../types/meta";
 import { calcularPlanoMeta } from "../../../utils/metas";
 import { formatarMoeda } from "../../../utils/formatarMoeda";
 import { formatarData } from "../../../utils/datas";
+import { useAvisos } from "../../../hooks/useAvisos";
 import "./CartaoMeta.css";
 
 interface CartaoMetaProps {
   meta: Meta;
   onExcluir: (id: string) => void;
-  onMovimentar: (id: string, valor: number) => void;
+  onMovimentar: (id: string, valor: number) => Promise<boolean>;
 }
 
 function CartaoMeta({ meta, onExcluir, onMovimentar }: CartaoMetaProps) {
+  const { avisar, confirmar } = useAvisos();
   const plano = calcularPlanoMeta(meta);
   const [valor, setValor] = useState("");
 
   // sinal = 1 para guardar, -1 para retirar
-  function movimentar(sinal: number) {
+  async function movimentar(sinal: number) {
     const valorNumerico = Number(valor);
 
     if (valorNumerico <= 0) {
-      alert("Digite um valor maior que zero.");
+      avisar("Digite um valor maior que zero.", "erro");
       return;
     }
 
     if (sinal === -1 && valorNumerico > meta.valorGuardado) {
-      alert("Você não pode retirar mais do que já guardou.");
+      avisar("Você não pode retirar mais do que já guardou.", "erro");
       return;
     }
 
-    onMovimentar(meta.id, valorNumerico * sinal);
-    setValor("");
+    if (await onMovimentar(meta.id, valorNumerico * sinal)) {
+      setValor("");
+    }
   }
 
-  function confirmarExclusao() {
-    if (window.confirm(`Excluir a meta "${meta.nome}"?`)) {
+  async function confirmarExclusao() {
+    const confirmou = await confirmar({
+      titulo: `Excluir a meta "${meta.nome}"?`,
+      mensagem: "O progresso guardado nela também será apagado.",
+      textoConfirmar: "Excluir",
+      perigo: true,
+    });
+
+    if (confirmou) {
       onExcluir(meta.id);
     }
   }
