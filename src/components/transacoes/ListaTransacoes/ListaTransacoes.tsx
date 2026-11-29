@@ -3,7 +3,7 @@ import type { MovimentoInvestimento } from "../../../types/investimento";
 import { formatarMoeda } from "../../../utils/formatarMoeda";
 import { formatarData } from "../../../utils/datas";
 import { useState } from "react";
-import { Pencil, PiggyBank, Trash2 } from "lucide-react";
+import { Pencil, PiggyBank, Repeat, Trash2 } from "lucide-react";
 import EditarTransacao from "../EditarTransacao/EditarTransacao";
 import IconeCategoria from "../../categorias/IconeCategoria/IconeCategoria";
 import { useFinancas } from "../../../hooks/useFinancas";
@@ -175,6 +175,14 @@ function ListaTransacoes({
                 <strong>{transacao.descricao}</strong>
                 <span>
                   {transacao.categoria} · {formatarData(transacao.data)}
+                  {/* Lançada sozinha por uma recorrência */}
+                  {transacao.recorrenciaId && (
+                    <Repeat
+                      size={12}
+                      className="transacao-recorrente"
+                      aria-label="Recorrente"
+                    />
+                  )}
                 </span>
               </div>
 

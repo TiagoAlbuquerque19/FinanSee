@@ -1,0 +1,75 @@
+.lista-recorrencias h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lista-recorrencias ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Cada recorrência: ícone | descrição | valor | botões */
+.lista-recorrencias li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.lista-recorrencias li:last-child {
+  border-bottom: none;
+}
+
+/* Pausada fica mais apagada */
+.recorrencia--pausada > :not(.recorrencia-acoes) {
+  opacity: 0.55;
+}
+
+.recorrencia-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Nome comprido termina com "..."; a linha de baixo pode quebrar */
+.recorrencia-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recorrencia-valor,
+.recorrencia-quando {
+  white-space: nowrap;
+}
+
+.recorrencia-info strong {
+  font-weight: 500;
+}
+
+.recorrencia-info > span {
+  font-size: 13px;
+  color: var(--cor-texto-suave);
+}
+
+.recorrencia-valor {
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.recorrencia-valor--receita {
+  color: var(--cor-receita);
+}
+
+.recorrencia-acoes {
+  display: flex;
+}
+
+.lista-recorrencias code {
+  font-size: 12px;
+  word-break: break-all;
+}

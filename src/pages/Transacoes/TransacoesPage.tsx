@@ -2,6 +2,7 @@ import { useState } from "react";
 import SeletorMes from "../../components/dashboard/SeletorMes/SeletorMes";
 import TransacaoForm from "../../components/transacoes/TransacaoForm/TransacaoForm";
 import ListaTransacoes from "../../components/transacoes/ListaTransacoes/ListaTransacoes";
+import ListaRecorrencias from "../../components/transacoes/ListaRecorrencias/ListaRecorrencias";
 import { useFinancas } from "../../hooks/useFinancas";
 import { categoriasReceita } from "../../data/categorias";
 import { formatarMoeda } from "../../utils/formatarMoeda";
@@ -18,6 +19,8 @@ function TransacoesPage() {
     investimentos,
     movimentosInvestimento,
     adicionarMovimento,
+    criarRecorrencia,
+    faltaMigracaoRecorrencias,
   } = useFinancas();
 
   // Estados dos filtros
@@ -93,12 +96,18 @@ function TransacoesPage() {
       </div>
 
       <div className="grade-transacoes">
-        <TransacaoForm
-          categoriasDespesa={todasCategoriasDespesa}
-          onAdicionar={adicionarTransacao}
-          investimentos={investimentos}
-          onInvestir={adicionarMovimento}
-        />
+        {/* Coluna da esquerda: formulário e, embaixo, as recorrentes */}
+        <div className="coluna-transacoes">
+          <TransacaoForm
+            categoriasDespesa={todasCategoriasDespesa}
+            onAdicionar={adicionarTransacao}
+            investimentos={investimentos}
+            onInvestir={adicionarMovimento}
+            // Sem o SQL das recorrências, o "Repetir todo mês" não aparece
+            onRepetir={faltaMigracaoRecorrencias ? undefined : criarRecorrencia}
+          />
+          <ListaRecorrencias />
+        </div>
 
         <section className="painel">
           <div className="filtros">

@@ -21,6 +21,8 @@ interface TransacaoFormProps {
   // guarda o valor num cofrinho (não é despesa)
   investimentos?: Investimento[];
   onInvestir?: (movimento: MovimentoInvestimento) => Promise<boolean>;
+  // Opcional: com ele, aparece "Repetir todo mês" (só em transação nova)
+  onRepetir?: (transacao: Transacao) => Promise<boolean>;
 }
 
 // No formulário, além de despesa e receita, existe "investimento".
@@ -34,6 +36,7 @@ function TransacaoForm({
   onCancelar,
   investimentos,
   onInvestir,
+  onRepetir,
 }: TransacaoFormProps) {
   const { avisar } = useAvisos();
   const editando = transacaoInicial !== undefined;
@@ -53,7 +56,10 @@ function TransacaoForm({
   // cofrinhos. Na edição, ela converte a transação num aporte
   // true enquanto espera o banco responder
   const [salvando, setSalvando] = useState(false);
+  const [repetir, setRepetir] = useState(false);
   const podeInvestir = investimentos !== undefined && onInvestir !== undefined;
+  const podeRepetir =
+    onRepetir !== undefined && !editando && tipo !== "investimento";
   const [categoria, setCategoria] = useState(
     transacaoInicial?.categoria ?? categoriasDespesa[0],
   );
@@ -136,6 +142,7 @@ function TransacaoForm({
       id: transacaoInicial?.id ?? crypto.randomUUID(),
       // Ao editar, mantém a hora do lançamento (e a posição na lista)
       criadoEm: transacaoInicial?.criadoEm,
+      recorrenciaId: transacaoInicial?.recorrenciaId,
       descricao: descricao.trim(),
       valor: valorNumerico,
       tipo,
@@ -143,12 +150,16 @@ function TransacaoForm({
       data,
     };
 
-    const salvou = await onAdicionar(novaTransacao);
+    const salvou =
+      repetir && podeRepetir
+        ? await onRepetir(novaTransacao)
+        : await onAdicionar(novaTransacao);
 
     // Só limpa se salvou: se a internet falhou, o que foi digitado continua
     if (salvou && !editando) {
       setDescricao("");
       setValor("");
+      setRepetir(false);
     }
   }
 
@@ -254,6 +265,25 @@ function TransacaoForm({
               </option>
             ))}
           </select>
+        </label>
+      )}
+
+      {podeRepetir && (
+        <label className="campo-checkbox campo-inteiro">
+          <input
+            type="checkbox"
+            checked={repetir}
+            onChange={(evento) => setRepetir(evento.target.checked)}
+          />
+          <span>
+            Repetir todo mês
+            {repetir && data !== "" && (
+              <small className="transacao-form-dica">
+                {" "}
+                · lançada sozinha todo dia {Number(data.slice(8, 10))}
+              </small>
+            )}
+          </span>
         </label>
       )}
 

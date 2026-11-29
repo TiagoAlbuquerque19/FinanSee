@@ -2,6 +2,7 @@ import { supabase } from "../lib/supabase";
 import type { Transacao, TipoTransacao } from "../types/transacao";
 import type { Meta } from "../types/meta";
 import type { Lembrete } from "../types/lembrete";
+import type { Recorrencia } from "../types/recorrencia";
 import type {
   ConfiguracaoCdi,
   Investimento,
@@ -44,6 +45,20 @@ interface LinhaTransacao {
   categoria: string;
   data: string;
   criado_em?: string;
+  // Só existe depois da migração 005
+  recorrencia_id?: string | null;
+}
+
+interface LinhaRecorrencia {
+  id: string;
+  descricao: string;
+  valor: number;
+  tipo: TipoTransacao;
+  categoria: string;
+  dia: number;
+  inicio: string;
+  ativa: boolean;
+  meses_lancados: string[];
 }
 
 interface LinhaMeta {
@@ -98,6 +113,21 @@ function deLinhaTransacao(linha: LinhaTransacao): Transacao {
     categoria: linha.categoria,
     data: linha.data,
     criadoEm: linha.criado_em,
+    recorrenciaId: linha.recorrencia_id ?? null,
+  };
+}
+
+function deLinhaRecorrencia(linha: LinhaRecorrencia): Recorrencia {
+  return {
+    id: linha.id,
+    descricao: linha.descricao,
+    valor: Number(linha.valor),
+    tipo: linha.tipo,
+    categoria: linha.categoria,
+    dia: linha.dia,
+    inicio: linha.inicio,
+    ativa: linha.ativa,
+    mesesLancados: linha.meses_lancados ?? [],
   };
 }
 
@@ -150,6 +180,25 @@ export function paraLinhaTransacao(transacao: Transacao): LinhaTransacao {
     categoria: transacao.categoria,
     // Garante só "AAAA-MM-DD" (dados antigos tinham hora junto)
     data: transacao.data.slice(0, 10),
+    // Só manda a coluna quando tem valor: assim quem ainda não rodou a
+    // migração 005 continua conseguindo salvar transações normais
+    ...(transacao.recorrenciaId
+      ? { recorrencia_id: transacao.recorrenciaId }
+      : {}),
+  };
+}
+
+function paraLinhaRecorrencia(recorrencia: Recorrencia): LinhaRecorrencia {
+  return {
+    id: recorrencia.id,
+    descricao: recorrencia.descricao,
+    valor: recorrencia.valor,
+    tipo: recorrencia.tipo,
+    categoria: recorrencia.categoria,
+    dia: recorrencia.dia,
+    inicio: recorrencia.inicio,
+    ativa: recorrencia.ativa,
+    meses_lancados: recorrencia.mesesLancados,
   };
 }
 
@@ -182,6 +231,7 @@ export async function buscarDados() {
     investimentos,
     movimentos,
     configuracao,
+    recorrencias,
   ] = await Promise.all([
     supabase.from("transacoes").select("*").order("data", { ascending: false }),
     supabase.from("categorias").select("nome").order("criado_em"),
@@ -193,6 +243,7 @@ export async function buscarDados() {
     // select("*"): se uma coluna nova ainda não existe (SQL não rodado),
     // ela só não vem, em vez de dar erro
     supabase.from("configuracoes").select("*").maybeSingle(),
+    supabase.from("recorrencias").select("*").order("criado_em"),
   ]);
 
   verificar(transacoes.error);
@@ -210,6 +261,13 @@ export async function buscarDados() {
     verificar(investimentos.error);
     verificar(movimentos.error);
     verificar(configuracao.error);
+  }
+
+  // Mesma ideia para as recorrências (migração 005)
+  const faltaMigracaoRecorrencias = tabelaNaoExiste(recorrencias.error);
+
+  if (!faltaMigracaoRecorrencias) {
+    verificar(recorrencias.error);
   }
 
   const linhaConfiguracao = configuracao.data as LinhaConfiguracao | null;
@@ -234,6 +292,10 @@ export async function buscarDados() {
       atualizadoEm: linhaConfiguracao?.cdi_atualizado_em ?? null,
     } as ConfiguracaoCdi,
     saldoInicial: Number(linhaConfiguracao?.saldo_inicial ?? 0),
+    faltaMigracaoRecorrencias,
+    recorrencias: ((recorrencias.data ?? []) as LinhaRecorrencia[]).map(
+      deLinhaRecorrencia,
+    ),
   };
 }
 
@@ -315,6 +377,38 @@ export async function atualizarPagamentos(id: string, pagamentos: string[]) {
 
 export async function apagarLembrete(id: string) {
   const { error } = await supabase.from("lembretes").delete().eq("id", id);
+  verificar(error);
+}
+
+// ---------- Recorrências ----------
+
+export async function inserirRecorrencia(recorrencia: Recorrencia) {
+  const { error } = await supabase
+    .from("recorrencias")
+    .insert(paraLinhaRecorrencia(recorrencia));
+  verificar(error);
+}
+
+// Atualiza só os campos que mudaram (valor, ativa, início, meses lançados)
+export async function atualizarRecorrencia(
+  id: string,
+  campos: Partial<Pick<Recorrencia, "valor" | "ativa" | "inicio">> & {
+    mesesLancados?: string[];
+  },
+) {
+  const { mesesLancados, ...resto } = campos;
+  const { error } = await supabase
+    .from("recorrencias")
+    .update({
+      ...resto,
+      ...(mesesLancados ? { meses_lancados: mesesLancados } : {}),
+    })
+    .eq("id", id);
+  verificar(error);
+}
+
+export async function apagarRecorrencia(id: string) {
+  const { error } = await supabase.from("recorrencias").delete().eq("id", id);
   verificar(error);
 }
 

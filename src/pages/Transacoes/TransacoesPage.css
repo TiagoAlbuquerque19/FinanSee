@@ -6,6 +6,13 @@
   align-items: start;
 }
 
+.coluna-transacoes {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
 /* Busca, tipo e categoria lado a lado */
 .filtros {
   display: grid;
@@ -26,6 +33,17 @@
 @media (max-width: 960px) {
   .grade-transacoes {
     grid-template-columns: 1fr;
+  }
+
+  /* Numa coluna só: formulário, lista de transações e, por último, as
+     recorrentes. "contents" faz os filhos da coluna entrarem direto na
+     grade, e "order" muda a posição sem mexer no HTML */
+  .coluna-transacoes {
+    display: contents;
+  }
+
+  .coluna-transacoes .lista-recorrencias {
+    order: 1;
   }
 }
 

@@ -89,7 +89,7 @@ function LembreteForm({ onCriar }: LembreteFormProps) {
       </label>
 
       {/* Checkbox: o valor fica em "checked", não em "value" */}
-      <label className="lembrete-form-checkbox">
+      <label className="campo-checkbox lembrete-form-checkbox">
         <input
           type="checkbox"
           checked={recorrente}

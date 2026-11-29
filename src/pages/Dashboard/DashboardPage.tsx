@@ -16,6 +16,7 @@ import { formatarMoeda } from "../../utils/formatarMoeda";
 import { mudarMes, nomeDoMes } from "../../utils/datas";
 import { useFinancas } from "../../hooks/useFinancas";
 import { useAvisos } from "../../hooks/useAvisos";
+import { lerValor } from "../../utils/lerValor";
 
 function DashboardPage() {
   const { avisar, perguntar } = useAvisos();
@@ -35,6 +36,8 @@ function DashboardPage() {
     saldoInicial,
     salvarSaldoInicial,
     adicionarMovimento,
+    criarRecorrencia,
+    faltaMigracaoRecorrencias,
   } = useFinancas();
 
   const atual = calcularResumo(transacoesDoMes);
@@ -80,14 +83,10 @@ function DashboardPage() {
       return; // clicou em Cancelar
     }
 
-    // Aceita "1.500,00", "1500,00" e "1500.00"
-    const texto = resposta.trim();
-    const normalizado = texto.includes(",")
-      ? texto.replace(/\./g, "").replace(",", ".")
-      : texto;
-    const numero = Number(normalizado === "" ? "0" : normalizado);
+    // Campo vazio zera o saldo inicial
+    const numero = resposta.trim() === "" ? 0 : lerValor(resposta);
 
-    if (Number.isNaN(numero)) {
+    if (numero === null) {
       avisar("Digite só o valor, por exemplo 1500,00", "erro");
       return;
     }
@@ -161,6 +160,7 @@ function DashboardPage() {
             onAdicionar={adicionarTransacao}
             investimentos={investimentos}
             onInvestir={adicionarMovimento}
+            onRepetir={faltaMigracaoRecorrencias ? undefined : criarRecorrencia}
           />
 
           <section className="painel">

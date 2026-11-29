@@ -156,3 +156,34 @@ create policy "Cada usuario acessa so as proprias configuracoes"
 grant select, insert, update, delete on public.investimentos to authenticated;
 grant select, insert, update, delete on public.movimentos_investimento to authenticated;
 grant select, insert, update, delete on public.configuracoes to authenticated;
+
+-- ---------- Transações recorrentes ----------
+-- (o mesmo conteúdo de supabase/migracoes/005_recorrencias.sql)
+
+create table public.recorrencias (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  descricao text not null,
+  valor numeric(12, 2) not null check (valor > 0),
+  tipo text not null check (tipo in ('receita', 'despesa')),
+  categoria text not null,
+  dia smallint not null check (dia between 1 and 31),
+  inicio text not null check (inicio ~ '^\d{4}-\d{2}$'),
+  ativa boolean not null default true,
+  meses_lancados text[] not null default '{}',
+  criado_em timestamptz not null default now()
+);
+
+alter table public.transacoes
+  add column recorrencia_id uuid references public.recorrencias (id) on delete set null;
+
+create index on public.recorrencias (user_id);
+
+alter table public.recorrencias enable row level security;
+
+create policy "Cada usuario acessa so as proprias recorrencias"
+  on public.recorrencias for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.recorrencias to authenticated;
