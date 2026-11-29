@@ -18,6 +18,7 @@ import {
   contarDadosLocais,
   lerDadosLocais,
 } from "../utils/dadosLocais";
+import { mensagemDeErro } from "../utils/mensagemDeErro";
 import TelaCarregando from "../components/auth/TelaCarregando/TelaCarregando";
 
 // Mostra um aviso quando o banco recusa ou a internet cai
@@ -79,7 +80,7 @@ function FinancasProvider({ children }: FinancasProviderProps) {
   // Ao abrir, busca todos os dados do usuário no banco (uma vez só: [])
   useEffect(() => {
     recarregarDoBanco()
-      .catch((erro: Error) => setErroAoCarregar(erro.message))
+      .catch((erro: unknown) => setErroAoCarregar(mensagemDeErro(erro)))
       .finally(() => setCarregando(false));
   }, []);
 
